@@ -1,0 +1,135 @@
+services:
+  # PostgreSQL Master
+  postgres-primary:
+    image: postgres:15-alpine
+    container_name: taburai-postgres-primary
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: taburai2026
+      POSTGRES_DB: warung_taburai
+    ports:
+      - "15434:5432"
+    volumes:
+      - postgres_primary_data:/var/lib/postgresql/data
+    networks:
+      - taburai-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d warung_taburai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Secondary
+  postgres-secondary:
+    image: postgres:15-alpine
+    container_name: taburai-postgres-secondary
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: taburai2026
+      POSTGRES_DB: warung_taburai
+    ports:
+      - "15433:5432"
+    volumes:
+      - postgres_secondary_data:/var/lib/postgresql/data
+    networks:
+      - taburai-network
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+
+  # MongoDB Primary (Standalone)
+  mongodb-primary:
+    image: mongo:7
+    container_name: taburai-mongodb-primary
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: taburai2026
+      MONGO_INITDB_DATABASE: warung_taburai
+    ports:
+      - "17017:27017"
+    volumes:
+      - mongodb_primary_data:/data/db
+    networks:
+      - taburai-network
+    restart: unless-stopped
+
+  # MongoDB Secondary (Standalone - untuk backup data)
+  mongodb-secondary:
+    image: mongo:7
+    container_name: taburai-mongodb-secondary
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: taburai2026
+    ports:
+      - "17018:27017"
+    volumes:
+      - mongodb_secondary_data:/data/db
+    networks:
+      - taburai-network
+    depends_on:
+      - mongodb-primary
+    restart: unless-stopped
+
+  # Redis Master
+  redis-master:
+    image: redis:7-alpine
+    container_name: taburai-redis-master
+    command: redis-server --requirepass taburai2026
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis_master_data:/data
+    networks:
+      - taburai-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "taburai2026", "PING"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Redis Replica
+  redis-replica:
+    image: redis:7-alpine
+    container_name: taburai-redis-replica
+    command: redis-server --replicaof redis-master 6379 --requirepass taburai2026 --masterauth taburai2026
+    ports:
+      - "16380:6379"
+    volumes:
+      - redis_replica_data:/data
+    networks:
+      - taburai-network
+    depends_on:
+      redis-master:
+        condition: service_healthy
+
+  # Nginx TCP Proxy
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: taburai-nginx-proxy
+    ports:
+      - "18432:15434"
+      - "18433:15433"
+      - "18017:17017"
+      - "18018:17018"
+      - "17379:16379"
+      - "17380:16380"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - taburai-network
+    depends_on:
+      - postgres-primary
+      - mongodb-primary
+      - redis-master
+
+volumes:
+  postgres_primary_data:
+  postgres_secondary_data:
+  mongodb_primary_data:
+  mongodb_secondary_data:
+  redis_master_data:
+  redis_replica_data:
+
+networks:
+  taburai-network:
+    driver: bridge
