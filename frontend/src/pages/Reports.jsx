@@ -294,44 +294,53 @@ export default function Reports() {
 
       {/* Report Tabs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { id: "stock", label: "Stok Harian", icon: Package, color: "green" },
-          {
-            id: "logistics",
-            label: "Kinerja Logistik",
-            icon: Truck,
-            color: "blue",
-          },
-          {
-            id: "trend",
-            label: "Tren Stok",
-            icon: TrendingUp,
-            color: "purple",
-          },
-          {
-            id: "expired",
-            label: "Bahan Kadaluwarsa",
-            icon: AlertTriangle,
-            color: "red",
-          },
-        ].map((r) => {
-          const Icon = r.icon;
-          const active = activeReport === r.id;
-          return (
-            <button
-              key={r.id}
-              onClick={() => setActiveReport(r.id)}
-              className={`p-4 rounded-2xl border transition ${
-                active
-                  ? `bg-${r.color}-600 border-${r.color}-600 text-white shadow-lg`
-                  : "bg-white border-gray-200 text-gray-700 hover:border-primary-300"
-              }`}
-            >
-              <Icon size={24} className="mx-auto mb-2" />
-              <p className="text-sm font-semibold">{r.label}</p>
-            </button>
-          );
-        })}
+        <button
+          onClick={() => setActiveReport("stock")}
+          className={`p-4 rounded-2xl border transition ${
+            activeReport === "stock"
+              ? "bg-green-600 border-green-600 text-white shadow-lg"
+              : "bg-white border-gray-200 text-gray-700 hover:border-primary-300"
+          }`}
+        >
+          <Package size={24} className="mx-auto mb-2" />
+          <p className="text-sm font-semibold">Stok Harian</p>
+        </button>
+
+        <button
+          onClick={() => setActiveReport("logistics")}
+          className={`p-4 rounded-2xl border transition ${
+            activeReport === "logistics"
+              ? "bg-blue-600 border-blue-600 text-white shadow-lg"
+              : "bg-white border-gray-200 text-gray-700 hover:border-primary-300"
+          }`}
+        >
+          <Truck size={24} className="mx-auto mb-2" />
+          <p className="text-sm font-semibold">Kinerja Logistik</p>
+        </button>
+
+        <button
+          onClick={() => setActiveReport("trend")}
+          className={`p-4 rounded-2xl border transition ${
+            activeReport === "trend"
+              ? "bg-gradient-to-r from-purple-600 to-indigo-600 border-purple-600 text-white shadow-lg"
+              : "bg-white border-gray-200 text-gray-700 hover:border-primary-300"
+          }`}
+        >
+          <TrendingUp size={24} className="mx-auto mb-2" />
+          <p className="text-sm font-semibold">Tren Stok</p>
+        </button>
+
+        <button
+          onClick={() => setActiveReport("expired")}
+          className={`p-4 rounded-2xl border transition ${
+            activeReport === "expired"
+              ? "bg-red-600 border-red-600 text-white shadow-lg"
+              : "bg-white border-gray-200 text-gray-700 hover:border-primary-300"
+          }`}
+        >
+          <AlertTriangle size={24} className="mx-auto mb-2" />
+          <p className="text-sm font-semibold">Bahan Kadaluwarsa</p>
+        </button>
       </div>
 
       {/* Period Selector */}

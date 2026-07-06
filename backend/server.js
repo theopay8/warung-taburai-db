@@ -554,7 +554,6 @@ app.get("/api/reports/stock-dynamic", async (req, res) => {
 
     const cachedData = await getCache(cacheKey);
     if (cachedData) {
-      console.log("📦 Cache hit for stock report");
       return res.json(cachedData);
     }
 
@@ -571,9 +570,10 @@ app.get("/api/reports/stock-dynamic", async (req, res) => {
               COALESCE(SUM(CASE WHEN sl.tipe = 'keluar' AND sl.lokasi = 'Bekasi' THEN sl.jumlah ELSE 0 END), 0) as penggunaan_bekasi,
               COALESCE(SUM(CASE WHEN sl.tipe = 'masuk' AND sl.lokasi = 'Depok' THEN sl.jumlah ELSE 0 END), 0) as penerimaan_depok,
               COALESCE(SUM(CASE WHEN sl.tipe = 'keluar' AND sl.lokasi = 'Depok' THEN sl.jumlah ELSE 0 END), 0) as penggunaan_depok,
+              -- STATUS: Ambil kondisi terburuk dari kedua lokasi
               CASE 
-                WHEN (s.stok_depok + s.stok_bekasi) <= s.min_stock THEN 'Kritis'
-                WHEN (s.stok_depok + s.stok_bekasi) <= s.reorder_point THEN 'Waspada'
+                WHEN s.stok_depok <= s.min_stock OR s.stok_bekasi <= s.min_stock THEN 'Kritis'
+                WHEN s.stok_depok <= s.reorder_point OR s.stok_bekasi <= s.reorder_point THEN 'Waspada'
                 ELSE 'Aman'
               END as status
        FROM stocks s
